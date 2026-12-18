@@ -1,0 +1,26 @@
+name: Build and test SpacialBridge
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  beta:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build, test and verify package
+        run: bash scripts/package.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: SpacialBridge-arm64
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
