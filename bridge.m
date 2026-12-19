@@ -23,11 +23,15 @@ static UInt32 bh(void){
 #import "Recovery.h"
 #import "Panel.h"
 #import "build/SpotifyModule.h"
-#import "Stability.h"
+#import "EQView.h"
 @interface Bridge:NSObject<NSApplicationDelegate,NSWindowDelegate,AVCaptureAudioDataOutputSampleBufferDelegate>{
- SBSpotifyInput *spotify;
+ EQView *eq;
+ SBAppInput *spotify,*chrome;
+ NSButton *chromeButton;
+ NSTextField *chromeState;
+ NSMenuItem *chromeControl;
  NSButton *spotifyButton;
- NSTextField *spotifyState,*spotifyMetrics;
+ NSTextField *spotifyState;
  NSMenuItem *spotifyControl,*sourcesMenu;
  NSWindow *w; NSTextField *label,*senders; NSInteger nextScan;
  AVCaptureSession *session;
@@ -46,9 +50,6 @@ static UInt32 bh(void){
  SBRecovery recovery;
  double previousClock,baseLead;
  BOOL inputSeen,configurationChanged,atLimit;
- BOOL testGap;
- double gapUntil;
- FILE *trace;
  NSString *outputUID;
  NSTimer *timer; BOOL stopped, demo; NSButton *button; NSInteger lastActive;
 }
@@ -65,15 +66,10 @@ static UInt32 bh(void){
 -(BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)a{return NO;}
 -(void)applicationDidFinishLaunching:(NSNotification*)n{
  w=[[NSWindow alloc]initWithContentRect:NSMakeRect(0,0,460,423) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable|NSWindowStyleMaskMiniaturizable backing:NSBackingStoreBuffered defer:NO];
- if([NSProcessInfo.processInfo.arguments containsObject:@"--diagnose"]){
-  NSString *file=[NSBundle.mainBundle.bundlePath.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"recovery.csv"];
-  trace=fopen(file.fileSystemRepresentation,"wx");
-  if(trace)fprintf(trace,"elapsed,frames,active,drops,lead_ms,renderer,decision,attempts,gap\n");
-  testGap=trace && [NSProcessInfo.processInfo.arguments containsObject:@"--test-gap"];
- }
- spotify=[SBSpotifyInput new];
+ spotify=[[SBAppInput alloc]initWithChrome:NO];
+ chrome=[[SBAppInput alloc]initWithChrome:YES];
  [self setupMenu];w.delegate=self;
- w.releasedWhenClosed=NO;w.title=@"SpacialBridge 0.5.0 Beta";
+ w.releasedWhenClosed=NO;w.title=@"SpacialBridge 0.6.0 Beta";
  w.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
  panel=[[SignalPanel alloc]initWithFrame:w.contentView.bounds];w.contentView=panel;[panel installSkin];
  senders=[NSTextField labelWithString:@"出力元を確認中"];
@@ -88,12 +84,19 @@ static UInt32 bh(void){
  spotifyState.font=[NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
  spotifyState.lineBreakMode=NSLineBreakByTruncatingTail;
  [panel addSubview:spotifyState];
- spotifyMetrics=[NSTextField labelWithString:@""];
- spotifyMetrics.frame=NSMakeRect(35,331,384,20);
- spotifyMetrics.font=[NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
- spotifyMetrics.textColor=NSColor.secondaryLabelColor;
- spotifyMetrics.lineBreakMode=NSLineBreakByTruncatingTail;
- [panel addSubview:spotifyMetrics];
+ chromeControl=[[NSMenuItem alloc]initWithTitle:@"Chromeを接続" action:@selector(toggleChrome) keyEquivalent:@""];
+ chromeControl.target=self;
+ [item.menu insertItem:chromeControl atIndex:[item.menu indexOfItem:spotifyControl]+1];
+ NSTextField *name=[NSTextField labelWithString:@"Chrome"];
+ name.frame=NSMakeRect(35,330,70,22);name.font=[NSFont systemFontOfSize:14 weight:NSFontWeightSemibold];
+ name.textColor=NSColor.systemTealColor;[panel addSubview:name];
+ chromeState=[NSTextField labelWithString:@""];
+ chromeState.frame=NSMakeRect(107,331,201,22);chromeState.font=spotifyState.font;
+ chromeState.lineBreakMode=NSLineBreakByTruncatingTail;[panel addSubview:chromeState];
+ chromeButton=[NSButton buttonWithTitle:@"接続" target:self action:@selector(toggleChrome)];
+ chromeButton.frame=NSMakeRect(315,324,110,34);chromeButton.bezelColor=NSColor.systemTealColor;
+ chromeButton.toolTip=@"Chrome全体（全タブ・通話を含む）。切断前に再生を停止してください。";
+ [panel addSubview:chromeButton];
  spotifyButton=[NSButton buttonWithTitle:@"接続" target:self action:@selector(toggleSpotify)];
  spotifyButton.frame=NSMakeRect(315,294,110,34);spotifyButton.bezelColor=NSColor.systemGreenColor;
  [panel addSubview:spotifyButton];
@@ -104,13 +107,36 @@ static UInt32 bh(void){
  demo=[NSProcessInfo.processInfo.arguments containsObject:@"--demo"];
  NSButton *b=button=[NSButton buttonWithTitle:@"停止" target:self action:@selector(toggle)];
  b.frame=NSMakeRect(322,374,118,36);b.keyEquivalent=@"\033";b.bezelColor=NSColor.systemTealColor;[panel addSubview:b];
+ NSButton *skin=(NSButton *)panel.subviews.firstObject;
+ skin.frame=NSMakeRect(427,14,30,34);
+ NSButton *entry=[NSButton buttonWithTitle:@"EQ" target:self action:@selector(toggleEQ:)];
+ entry.bordered=NO;entry.font=[NSFont boldSystemFontOfSize:11];
+ entry.frame=NSMakeRect(391,14,36,34);[panel addSubview:entry];
+ eq=[[EQView alloc]initWithFrame:panel.bounds];[eq install:entry];eq.hidden=YES;
+ [panel addSubview:eq];
   [w center];[w makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];
  if([NSProcessInfo.processInfo.arguments containsObject:@"--preview"]){
    stopped=YES;button.title=@"再開";[self show:@"停止中"];return;
  }
  [self begin];
 }
+-(void)toggleEQ:(id)sender{
+ BOOL show=eq.hidden;
+ for(NSView *v in panel.subviews)if(v!=eq)v.hidden=show;
+ eq.hidden=!show;
+ [w makeFirstResponder:nil];
+}
+-(void)toggleChrome{
+ if(!session.running||stopped||demo)return;
+ if(chrome.connected||chrome.pending)[chrome disconnect];else [chrome connect];
+ nextScan=0;[self updateSpotify];
+}
 -(void)updateSpotify{
+ chromeButton.enabled=chromeControl.enabled=session.running&&!stopped&&!demo;
+ chromeButton.title=chrome.pending?@"取消":chrome.connected?@"切断":@"接続";
+ if(chromeControl)chromeControl.title=[@"Chromeを" stringByAppendingString:chromeButton.title];
+ chromeState.stringValue=chrome.status;
+ chromeState.toolTip=chrome.details;
  if(!spotify)return;
  BOOL on=spotify.connected;
  BOOL available=session.running&&!stopped&&!demo&&!spotify.pending;
@@ -118,9 +144,7 @@ static UInt32 bh(void){
  spotifyButton.title=on?@"切断":@"接続";
  spotifyControl.title=on?@"Spotifyを切断":@"Spotifyを接続";
  spotifyControl.enabled=available;
- spotifyState.stringValue=spotify.status;
- spotifyMetrics.stringValue=spotify.details.length?spotify.details:@"Spotify専用入力  ·  ほかの音源はそのまま中継";
- spotifyMetrics.toolTip=spotifyState.toolTip=spotify.details;
+ spotifyState.stringValue=spotify.status;spotifyState.toolTip=spotify.details;
 }
 -(void)toggleSpotify{
  if(!session.running||stopped||demo||spotify.pending)return;
@@ -184,6 +208,7 @@ static UInt32 bh(void){
 }
 -(void)installRenderer{
  [self releaseRenderer];
+ if(eq)eqReset(&eq->dsp);
  segmentFrames=0;previousClock=-0.1;baseLead=NAN;configurationChanged=NO;
  r=[self makeRenderer];r.audioOutputDeviceUniqueID=outputUID;
  r.allowedAudioSpatializationFormats=AVAudioSpatializationFormatMonoStereoAndMultichannel;
@@ -219,14 +244,6 @@ static UInt32 bh(void){
  SBDecision decision=SBStep(&recovery,NSProcessInfo.processInfo.systemUptime-start.doubleValue,
      same,inputSeen,moving,r.error!=nil||r.status==AVQueuedSampleBufferRenderingStatusFailed,configurationChanged);
  configurationChanged=NO;inputSeen=NO;
- if(trace){
-  fprintf(trace,"%ld,%ld,%ld,%ld,%.2f,%ld,%d,%u,%d\n",now,frames,active,drops,lead*1000,(long)r.status,decision,recovery.attempts,gapUntil>0);
-  fflush(trace);
-  if(now>=300){fclose(trace);trace=NULL;}
- }
- if(testGap && now>=25 && moving && decision==SBContinue && same){
-  testGap=NO;gapUntil=NSProcessInfo.processInfo.systemUptime+0.64;
- }
  switch(decision){
  case SBStopRoute:[self fail:@"出力先が変わったため停止しました"];return;
  case SBStopInput:[self fail:@"BlackHole 入力が停止しました。接続を確認して再開してください"];return;
@@ -234,15 +251,17 @@ static UInt32 bh(void){
  case SBRebuild:[self installRenderer];break;
  case SBRecovered:case SBContinue:break;
  }
- measure(now,drawing,frames,active,drops,r.status);
  if(now/60!=report||drops!=oldDrops||now==1){
  report=now/60;oldDrops=drops;
   detail.title=[NSString stringWithFormat:@"%@  •  %ld分  •  ドロップ %ld",panel.route?:@"Bluetooth",now/60,drops];
  }
+ [chrome poll];
  [spotify poll];[self updateSpotify];
  if(now>=nextScan){
   nextScan=now+(visible?3:8);
   NSString *list=senderList(spotify.connected);
+  if(chrome.connected&&![list containsString:@"Google Chrome"])
+   list=[list isEqual:@"なし"]?@"Google Chrome":[list stringByAppendingString:@"  ·  Google Chrome"];
   sourcesMenu.title=[@"出力元候補  " stringByAppendingString:list];
   if(![senders.stringValue isEqual:list]){senders.stringValue=list;senders.toolTip=list;}
  }
@@ -261,10 +280,6 @@ static UInt32 bh(void){
  const AudioStreamBasicDescription *a=CMAudioFormatDescriptionGetStreamBasicDescription(CMSampleBufferGetFormatDescription(s));
  if(!a||a->mBytesPerFrame!=4||a->mChannelsPerFrame!=2||a->mSampleRate!=44100){[self fail:@"PCM形式エラー"];return;}
  NSInteger count=CMSampleBufferGetNumSamples(s);
- if(gapUntil>0){
-  if(NSProcessInfo.processInfo.systemUptime<gapUntil)return;
-  gapUntil=0;
- }
  if(count>0)inputSeen=YES;
  CMBlockBufferRef block=CMSampleBufferGetDataBuffer(s);
  int16_t *p=NULL;size_t len=0;
@@ -278,13 +293,27 @@ static UInt32 bh(void){
  if(!r.readyForMoreMediaData){drops++;return;}
  CMSampleTimingInfo t={CMTimeMake(1,44100),CMTimeMake(segmentFrames,44100),kCMTimeInvalid};
  CMSampleBufferRef b=NULL;
- if(CMSampleBufferCreateCopyWithNewTiming(NULL,s,1,&t,&b)){drops++;return;}
+ if(eq&&eqActive(&eq->dsp)){
+  // Never mutate AVCapture's shared storage. Keep renderer ownership until playback.
+  CMBlockBufferRef copy=NULL;
+  size_t bytes=count*4;
+  if(!block||count<=0||CMBlockBufferCreateContiguous(NULL,block,NULL,NULL,0,bytes,kCMBlockBufferAlwaysCopyDataFlag,&copy)){drops++;return;}
+  int16_t *samples=NULL;
+  OSStatus err=CMBlockBufferGetDataPointer(copy,0,&len,NULL,(char**)&samples);
+  if(!err&&len>=bytes){
+   if(eqProcess(&eq->dsp,samples,count))atLimit=YES;
+   CMSampleBufferCreateReady(NULL,copy,CMSampleBufferGetFormatDescription(s),count,1,&t,1,&(size_t){4},&b);
+  }
+  CFRelease(copy);
+  if(!b){drops++;return;}
+ }else if(CMSampleBufferCreateCopyWithNewTiming(NULL,s,1,&t,&b)){drops++;return;}
  [r enqueueSampleBuffer:b];CFRelease(b);
  if(!segmentFrames)[clockSync setRate:1 time:CMTimeMake(-4410,44100)];
  frames+=count;segmentFrames+=count;
 }
 -(void)stop{
- if(stopped)return;stopped=YES;testGap=NO;gapUntil=0;
+ if(stopped)return;stopped=YES;
+ [chrome disconnect];
  [spotify disconnect];[self updateSpotify];sourcesMenu.title=@"中継停止中";
  [timer invalidate];timer=nil;[source setSampleBufferDelegate:nil queue:NULL];source=nil;[session stopRunning];[self releaseRenderer];
  session=nil;start=nil;outputUID=nil;button.title=@"再開";senders.stringValue=@"中継停止中";senders.toolTip=nil;

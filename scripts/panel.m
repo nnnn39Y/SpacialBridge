@@ -12,7 +12,7 @@
  panel.left=.32;panel.right=.18;
  senders.stringValue=@"Spotify  ·  VLC";
  spotifyState.stringValue=@"●  信号あり";
- spotifyMetrics.stringValue=@"ピーク 0.246   •   バッファ 480 ms   •   ドロップ 0";
+ chromeState.stringValue=@"未接続";chromeButton.enabled=YES;
  spotifyButton.title=@"切断";spotifyButton.enabled=YES;
  label.stringValue=@"●  信号あり   •   連続中継   •   再生中";
  [panel layoutSubtreeIfNeeded];

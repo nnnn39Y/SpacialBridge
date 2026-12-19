@@ -60,7 +60,8 @@
  groupOutput(groups,@10,@"com.google.Chrome.helper",@"Helper");
  groupOutput(groups,@11,@"com.other.Electron.helper",@"Other");
  assert(groups.count==2&&[groups[@"Google Chrome"] count]==1&&[groups[@"Google Chrome"] containsObject:@10]);
- spotify=[SBSpotifyInput new];
+ chrome=[[SBAppInput alloc]initWithChrome:YES];assert(!chrome.connected&&!chrome.pending);
+ spotify=[[SBAppInput alloc]initWithChrome:NO];
  assert(!spotify.pending&&!spotify.connected);
  puts("PASS: Chrome grouping, replacement, duplicate and self exclusion, Spotify inactive");
 
