@@ -18,6 +18,14 @@ On macOS, apps like VLC and Spotify normally play audio in stereo by default. Sp
 
 **出力元候補** (Possible sources) lists apps based on their audio routes. An app may stay on the list while paused. Both sources are mixed into a single stereo stream.
 
+## Download and first launch
+
+1. From the [v0.5.0 Beta release](https://github.com/nnnn39Y/SpacialBridge/releases/tag/v0.5.0-beta), download `SpacialBridge-v0.5.0-beta-arm64.zip` and its `.sha256` file into the same folder. These are separate from the Source code ZIP.
+2. In Terminal, navigate to that folder and run `shasum -a 256 -c SpacialBridge-v0.5.0-beta-arm64.zip.sha256`. After confirming `OK`, extract the ZIP and move SpacialBridge.app to Applications. A matching checksum helps detect corruption but does not authenticate the publisher.
+3. Open the app. This beta is ad hoc signed and has not been notarized by Apple. macOS may block it because it cannot verify its developer or safety. Do not open it unless you trust its source and have verified the file.
+4. If you trust the app and choose to open it, first attempt to launch it, then go to System Settings → Privacy & Security → Security, select **Open Anyway**, and follow the confirmation. The button is available for about an hour after the launch attempt. See [Apple’s instructions](https://support.apple.com/en-us/102445) for details.
+5. Continue with Quick start above. Microphone access is required for BlackHole input, and system audio recording permission is requested when connecting Spotify.
+
 ## Build from source
 
 You’ll need an Apple silicon Mac with Xcode installed. The beta build uses an ad hoc signature and has not been notarized by Apple.
