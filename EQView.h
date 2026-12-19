@@ -3,7 +3,7 @@
  @public Equalizer dsp;
  NSSlider *sliders[10];
  NSTextField *values[10],*trimLabel;
- NSButton *power,*entry;
+ NSButton *power,*entry,*limiter;
 }
 -(void)install:(NSButton *)button;
 @end
@@ -32,9 +32,12 @@
   values[i].stringValue=db?[NSString stringWithFormat:@"%+d",db]:@"0";
   values[i].textColor=on&&db?NSColor.systemTealColor:NSColor.secondaryLabelColor;
  }
+ dsp.limiter=limiter.state==NSControlStateValueOn;
+ publishBands(dsp.target,dsp.limiter);
  entry.title=on?@"EQ •":@"EQ";
- trimLabel.stringValue=[NSString stringWithFormat:@"±12 dB    ·    自動ゲイン %d dB",-peak];
+ trimLabel.stringValue=[NSString stringWithFormat:NSLocalizedString(@"±12 dB    ·    Auto gain %d dB", nil),-peak];
  if(sender){
+  [NSUserDefaults.standardUserDefaults setBool:dsp.limiter forKey:@"LimiterOn"];
   [NSUserDefaults.standardUserDefaults setObject:saved forKey:@"EQBands"];
   [NSUserDefaults.standardUserDefaults setBool:on forKey:@"EQOn"];
  }
@@ -45,10 +48,10 @@
 }
 -(void)install:(NSButton *)button{
  entry=button;
- NSButton *back=[NSButton buttonWithTitle:@"‹  OUTPUT" target:entry.target action:entry.action];
+ NSButton *back=[NSButton buttonWithTitle:NSLocalizedString(@"‹  Back", nil) target:entry.target action:entry.action];
  back.bordered=NO;back.frame=NSMakeRect(12,12,100,36);[self addSubview:back];
- [self caption:@"Graphic EQ" frame:NSMakeRect(120,16,220,30) size:19];
- power=[NSButton checkboxWithTitle:@"有効" target:self action:@selector(sync:)];
+ [self caption:NSLocalizedString(@"Shared EQ", nil) frame:NSMakeRect(120,16,220,30) size:19];
+ power=[NSButton checkboxWithTitle:NSLocalizedString(@"Enable", nil) target:self action:@selector(sync:)];
  power.frame=NSMakeRect(369,16,75,28);[self addSubview:power];
  power.state=[NSUserDefaults.standardUserDefaults boolForKey:@"EQOn"];
  NSArray *saved=[NSUserDefaults.standardUserDefaults arrayForKey:@"EQBands"];
@@ -64,9 +67,15 @@
   [self addSubview:s];
   [self caption:names[i] frame:NSMakeRect(x-20,318,40,20) size:11];
  }
- trimLabel=[self caption:@"" frame:NSMakeRect(12,378,260,22) size:12];
- NSButton *reset=[NSButton buttonWithTitle:@"フラット" target:self action:@selector(flat:)];
- reset.frame=NSMakeRect(320,369,120,36);[self addSubview:reset];
+ limiter=[NSButton checkboxWithTitle:NSLocalizedString(@"Limiter  −1 dBFS", nil) target:self action:@selector(sync:)];
+ limiter.frame=NSMakeRect(20,359,182,24);
+ limiter.state=([NSUserDefaults.standardUserDefaults objectForKey:@"LimiterOn"]==nil || [NSUserDefaults.standardUserDefaults boolForKey:@"LimiterOn"]);
+ [self addSubview:limiter];
+ NSTextField *note=[self caption:NSLocalizedString(@"Per Direct stream and BlackHole mix", nil) frame:NSMakeRect(185,364,265,19) size:10];
+ note.textColor=NSColor.secondaryLabelColor;
+ trimLabel=[self caption:@"" frame:NSMakeRect(12,390,260,22) size:12];
+ NSButton *reset=[NSButton buttonWithTitle:NSLocalizedString(@"Flat", nil) target:self action:@selector(flat:)];
+ reset.frame=NSMakeRect(320,381,120,36);[self addSubview:reset];
  [self sync:nil];
 }
 @end

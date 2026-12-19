@@ -1,29 +1,25 @@
-#!/bin/sh
-set -eu
+#!/bin/bash
+set -euo pipefail
 cd "$(dirname "$0")"
 export MACOSX_DEPLOYMENT_TARGET=15.0
-app=${APP:-build/SpacialBridge.app}
-mkdir -p "$app/Contents/MacOS"
-mkdir -p "$app/Contents/Resources"
-cp assets/SpacialBridge.icns LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
-cp reference/SpatialRelay/LICENSE "$app/Contents/Resources/SpatialRelay-LICENSE.txt"
-bash spotify/compile.sh
-cat > "$app/Contents/Info.plist" <<'PLIST'
-<plist version="1.0"><dict>
-<key>NSAudioCaptureUsageDescription</key><string>接続時に選択したアプリの音声（Chromeは全タブや通話を含む）を取得してBlackHoleへ送ります。音声は保存しません。</string>
-<key>NSMicrophoneUsageDescription</key><string>BlackHole 2ch の音声をBluetooth出力へ中継します。録音は保存しません。</string>
-<key>CFBundleExecutable</key><string>SpacialBridge</string>
-<key>CFBundleIdentifier</key><string>io.github.nnnn39y.SpacialBridge</string>
-<key>CFBundleName</key><string>SpacialBridge</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>LSUIElement</key><true/>
-<key>CFBundleIconFile</key><string>SpacialBridge.icns</string>
-<key>LSMinimumSystemVersion</key><string>15.0</string>
-<key>CFBundleShortVersionString</key><string>0.6.0</string>
-<key>NSHumanReadableCopyright</key><string>Copyright © 2026 @nnnn39y</string>
-<key>CFBundleVersion</key><string>6</string>
-</dict></plist>
-PLIST
+pub=.
+src=$pub/reference/SpatialRelay
+d=.
+b=build
+app=build/SpacialBridge.app
+test "$(uname -m)" = arm64
+tmp=$(mktemp -d "${TMPDIR}spbu.XXXXXXXX")
+trap 'rm -f "$tmp"/*.swift; rmdir "$tmp"' EXIT
+mkdir -p "$b" "$app/Contents/"{MacOS,Resources}
+cp "$src"/*.swift "$pub"/spotify/{Route,AppInput}.swift Discovery.swift "$d/StartupPolicy.swift" "$d/Direct.swift" "$tmp/"
+python3 "$d/prepare.py" "$tmp"
+clang++ -target arm64-apple-macosx15.0 -std=c++17 -O2 -fobjc-arc -c "$src/AudioCaptureBridge.mm" -o "$b/capture.o"
+swiftc -target arm64-apple-macosx15.0 -module-cache-path "$TMPDIR/spb-swift-cache" -O -parse-as-library -whole-module-optimization -module-name Integrated -emit-objc-header-path "$b/Integrated.h" -I "$src" -import-objc-header "$d/BridgeHeader.h" "$tmp"/*.swift -emit-object -o "$b/Integrated.o"
+cp "$src/LICENSE" "$app/Contents/Resources/SpatialRelay-LICENSE.txt"
+cp -R en.lproj "$app/Contents/Resources/"
+cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
+cp "$pub/assets/SpacialBridge.icns" "$app/Contents/Resources/"
+cp "$d/Info.plist" "$app/Contents/"
 bash link-bridge.sh bridge.m "$app/Contents/MacOS/SpacialBridge"
 codesign --force --sign - "$app"
-codesign --verify "$app"
+codesign --verify --strict "$app"

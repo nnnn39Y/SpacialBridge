@@ -8,17 +8,31 @@
  detail=[menu addItemWithTitle:@"BlackHole 2ch" action:nil keyEquivalent:@""];
  [menu addItem:NSMenuItem.separatorItem];
  summary.enabled=NO;detail.enabled=NO;
- sourcesMenu=[menu addItemWithTitle:@"出力元を確認中" action:nil keyEquivalent:@""];
+ sourcesMenu=[menu addItemWithTitle:NSLocalizedString(@"Checking sources…", nil) action:nil keyEquivalent:@""];
  sourcesMenu.enabled=NO;
- spotifyControl=[menu addItemWithTitle:@"Spotifyを接続" action:@selector(toggleSpotify) keyEquivalent:@""];
+ spotifyControl=[menu addItemWithTitle:NSLocalizedString(@"Connect Spotify", nil) action:@selector(toggleSpotify) keyEquivalent:@""];
  spotifyControl.target=self;
- NSMenuItem *display=[menu addItemWithTitle:@"パネルを表示" action:@selector(presentPanel) keyEquivalent:@""];
+ NSMenuItem *display=[menu addItemWithTitle:NSLocalizedString(@"Show Panel", nil) action:@selector(presentPanel) keyEquivalent:@""];
  display.target=self;
- control=[menu addItemWithTitle:@"中継を停止" action:@selector(toggle) keyEquivalent:@""];
+ control=[menu addItemWithTitle:NSLocalizedString(@"Stop Relay", nil) action:@selector(toggle) keyEquivalent:@""];
  control.target=self;
  [menu addItem:NSMenuItem.separatorItem];
- [menu addItemWithTitle:@"SpacialBridgeを終了" action:@selector(terminate:) keyEquivalent:@"q"].target=NSApp;
- item.menu=menu;
+ [menu addItemWithTitle:NSLocalizedString(@"Quit SpacialBridge", nil) action:@selector(terminate:) keyEquivalent:@"q"].target=NSApp;
+ statusMenu=menu;
+ item.button.target=self;
+ item.button.action=@selector(statusClick:);
+ [item.button sendActionOn:NSEventMaskLeftMouseUp|NSEventMaskRightMouseUp];
+ item.button.toolTip=NSLocalizedString(@"Click to show or hide. Right-click for menu.", nil);
+}
+-(void)statusClick:(NSStatusBarButton *)statusButton{
+ NSEvent *event=NSApp.currentEvent;
+ if(event.type==NSEventTypeRightMouseUp || (event.modifierFlags & NSEventModifierFlagControl)){
+  [statusMenu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,statusButton.isFlipped?NSMaxY(statusButton.bounds):0) inView:statusButton];
+ }else if(w.visible && !w.miniaturized && (w.occlusionState & NSWindowOcclusionStateVisible)){
+  [w orderOut:nil];
+ }else{
+  [self presentPanel];
+ }
 }
 -(void)presentPanel{
  [NSApp activateIgnoringOtherApps:YES];

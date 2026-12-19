@@ -17,8 +17,8 @@ static void textAt(NSString *s,CGFloat x,CGFloat y,CGFloat width,CGFloat size,NS
 }
 -(void)applySkin{
  self.window.appearance=[NSAppearance appearanceNamed:light?NSAppearanceNameAqua:NSAppearanceNameDarkAqua];
- skin.image=[NSImage imageWithSystemSymbolName:light?@"moon.stars":@"sun.max" accessibilityDescription:@"外観を切り替える"];
- skin.toolTip=light?@"ダークに切り替える":@"ライトに切り替える";
+ skin.image=[NSImage imageWithSystemSymbolName:light?@"moon.stars":@"sun.max" accessibilityDescription:NSLocalizedString(@"Toggle appearance", nil)];
+ skin.toolTip=light?NSLocalizedString(@"Use dark appearance", nil):NSLocalizedString(@"Use light appearance", nil);
  self.needsDisplay=YES;
 }
 -(void)flipSkin{
@@ -41,9 +41,15 @@ static void textAt(NSString *s,CGFloat x,CGFloat y,CGFloat width,CGFloat size,NS
  CGFloat bars[]={9,19,29,13,21,8};
  for(int i=0;i<6;i++)pill(NSMakeRect(23+i*5,31-bars[i]/2,3,bars[i]),1.5,accent);
  textAt(_spotify?@"SpotifyBridge":@"SpacialBridge",64,17,248,20,ink,NO);
- textAt(_spotify?@"SOURCE":@"BETA",345,24,62,10,soft,NO);
+ if(_direct){
+  NSColor *card=rgb(light?0xffffff:0x0c1320);
+  pill(NSMakeRect(18,61,424,287),18,card);
+  for(int i=0;i<3;i++)pill(NSMakeRect(33,120+70*i,394,1),.5,rgb(light?0xe2eaf1:0x233145));
+  pill(NSMakeRect(18,358,424,53),12,card);
+  return;
+ }
  pill(NSMakeRect(18,61,424,144),18,rgb(light?0xffffff:0x0c1320));
- textAt(@"入力",36,75,90,11,soft,NO);textAt(@"出力",238,75,90,11,soft,NO);
+ textAt(NSLocalizedString(@"Input", nil),36,75,90,11,soft,NO);textAt(NSLocalizedString(@"Output", nil),238,75,90,11,soft,NO);
  textAt(_spotify?@"Spotify":@"BlackHole 2ch",36,92,147,15,ink,NO);
  textAt(@"⟶",190,86,40,21,accent,NO);
  textAt(_spotify?@"BlackHole 2ch":(_route?:@"Bluetooth"),238,92,184,15,ink,NO);
@@ -57,18 +63,18 @@ static void textAt(NSString *s,CGFloat x,CGFloat y,CGFloat width,CGFloat size,NS
   }
   textAt(db<=-60?@"—":[NSString stringWithFormat:@"%.1f",db],379,y-3,48,12,ink,YES);
  }
- textAt(@"入力ピーク   /   dBFS",36,176,175,11,soft,NO);
- textAt(_spotify?@"ステレオ":@"44.1 kHz   •   2 ch",318,176,110,11,soft,YES);
+ textAt(NSLocalizedString(@"Input peak   /   dBFS", nil),36,176,175,11,soft,NO);
+ textAt(_spotify?NSLocalizedString(@"Stereo", nil):@"44.1 kHz   •   2 ch",318,176,110,11,soft,YES);
  CGFloat footer=self.bounds.size.height-39;
  if(!_spotify && self.bounds.size.height>=346){
   pill(NSMakeRect(18,245,424,36),10,rgb(light?0xffffff:0x0c1320));
-  textAt(@"出力元候補",35,255,80,12,soft,NO);
+  textAt(NSLocalizedString(@"Sources", nil),35,255,80,12,soft,NO);
  }
  if(!_spotify && self.bounds.size.height>=423){
   pill(NSMakeRect(18,288,424,70),12,rgb(light?0xffffff:0x0c1320));
   textAt(@"Spotify",35,300,70,14,rgb(light?0x007546:0x77edaa),NO);
  }
- textAt(_elapsed?:(_spotify?@"バッファ  —":@"00:00:00"),23,footer,145,13,ink,YES);
- textAt(_loss?:@"ドロップ  0",175,footer,143,13,soft,YES);
+ textAt(_elapsed?:(_spotify?NSLocalizedString(@"Buffer  —", nil):@"00:00:00"),23,footer,145,13,ink,YES);
+ textAt(_loss?:NSLocalizedString(@"Drops  0", nil),175,footer,143,13,soft,YES);
 }
 @end

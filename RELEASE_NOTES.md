@@ -1,19 +1,45 @@
-# SpacialBridge v0.6.0 Beta
-
-Apple silicon · macOS 15+ · BlackHole 2ch · MIT · [@nnnn39y](https://github.com/nnnn39y)
+# SpacialBridge v0.7.0 Beta
 
 ## 日本語
 
-ChromeとSpotifyをメニューバーのパネルから個別に接続できます。VLCなどからBlackHole 2chへ送った音と一緒に聴けます。右上のEQから、ミックス全体に10バンドの調整を適用できます。
+**BlackHoleをインストールしなくても、再生中のアプリを選んでAirPodsへ音を送れるようになりました。**
 
-Chromeは全タブが対象で、通知や通話も含まれる場合があります。切断前は一時停止してください。開発版では1台のMacでChrome動画の音声と映像の同期、ヘッドトラッキング、Spotifyとの同時再生を確認しました。接続時にドロップが記録された例があります。長時間の安定性、再起動後の再接続、他の環境での動作は検証中です。
+新しい「Direct」では、FirefoxやVLCなど、Macで音を出しているアプリを最大3つまで個別に接続できます。対応する環境では、コントロールセンターから「ステレオを空間化」の「固定」や「ヘッドトラッキング」を選べます。
 
-配布ZIPはアドホック署名・未公証です。初回起動前に[日本語README](https://github.com/nnnn39Y/SpacialBridge/blob/v0.6.0-beta/README.ja.md)の手順でSHA-256を確認してください。
+従来のBlackHole 2ch経由の中継も引き続き使えます。たとえば、VLCの動画はDirect、Chromeの音楽はBlackHole経由で同時に楽しめます。
+
+### 主な変更点
+
+- アプリごとに接続・切断でき、起動中だけ有効な自動接続も選べます。
+- DirectとBlackHoleに共通の10バンドEQとリミッターを搭載しました。
+- メニューバーの波形アイコンを左クリックでパネルを表示・格納、右クリックでメニューを開けます。
+- Directの接続・切断処理を見直し、待機中も画面を操作しやすくしました。
+
+### ご利用前に
+
+- Appleシリコン（M1〜M5で動作確認）
+- macOS 15以降
+
+アプリの表示は英語です。アドホック署名のベータ版で、Appleの公証は受けていません。
+
+Directはアプリ全体の音を取り込むため、ブラウザの別タブや通話も含まれる場合があります。最初は小音量で試し、切断や終了の前に再生を一時停止してください。空間化の利用可否は再生環境によります。経路間の遅延差は未補正で、長時間再生時の安定性は検証中です。
 
 ## English
 
-Connect Chrome and Spotify independently from the menu bar panel. Mix them with VLC or other audio sent to BlackHole 2ch. The new ten-band EQ adjusts the combined output.
+**Direct lets you send audio from selected apps to AirPods without installing BlackHole.** Connect up to three apps, including Firefox and VLC. On supported setups, select Fixed or Head Tracked under Spatialize Stereo in Control Center.
 
-Chrome capture covers all tabs and may include calls and notifications. Pause before disconnecting. On one Mac, the development build passed listening checks for Chrome video sync, head tracking and simultaneous Spotify playback. Drops were observed during connection. Long sessions, reconnection after restart and other hardware still need testing.
+BlackHole 2ch remains available as an optional route. You can play video in VLC through Direct while listening to music from Chrome through BlackHole.
 
-The interface is in Japanese. The ZIP is ad hoc signed and has not been notarized. Follow the [first launch guide](https://github.com/nnnn39Y/SpacialBridge/blob/v0.6.0-beta/README.md) to verify SHA-256 before opening.
+- Connect apps individually or enable automatic connection for the current session.
+- Adjust a shared 10-band EQ and limiter.
+- Left-click the menu bar waveform to show or hide the panel. Right-click for the menu.
+- Direct connection and disconnection now run in the background to keep the panel responsive.
+
+Requires Apple silicon (tested on M1–M5) and macOS 15 or later. English interface. This beta is ad hoc signed and has no Apple notarization. Direct can capture other tabs and calls within the selected app. Start at low volume and pause before disconnecting or quitting. Spatialization depends on your setup. Timing between routes is not synchronized. Long-session testing is ongoing.
+
+## Downloads / ダウンロード
+
+- `SpacialBridge-v0.7.0-beta-arm64.zip`
+- `SpacialBridge-v0.7.0-beta-arm64.zip.sha256`
+
+[Setup / 導入方法](https://github.com/nnnn39Y/SpacialBridge/blob/v0.7.0-beta/docs/SETUP.md) · [Limitations / 制限事項](https://github.com/nnnn39Y/SpacialBridge/blob/v0.7.0-beta/docs/LIMITATIONS.md)

@@ -1,5 +1,7 @@
 # Third-party notices
 
-SpacialBridge incorporates [Spatial Relay](https://github.com/shevlfs/spatial-relay/tree/552c73791d8d8ca4e951b3c39a4e2938870f06d5), copyright (c) 2026 shevlfs, MIT. The pinned audio sources in reference/SpatialRelay are adapted at build time by spotify/prepare.sh and spotify/prepare.py. Changes redirect playback to BlackHole, leave spatialization to the downstream renderer, group Chrome processes and expose device queries to the integration. The original license is in reference/SpatialRelay/LICENSE and in the app as SpatialRelay-LICENSE.txt.
+SpacialBridge incorporates [Spatial Relay](https://github.com/shevlfs/spatial-relay/tree/552c73791d8d8ca4e951b3c39a4e2938870f06d5), copyright (c) 2026 shevlfs, under the MIT License. See [the original license](reference/SpatialRelay/LICENSE), also included as SpatialRelay-LICENSE.txt in the app.
 
-[BlackHole](https://github.com/ExistentialAudio/BlackHole) is a separate driver. VLC, Google Chrome and Spotify are separate applications. None are bundled. The [VideoLAN audio output implementation](https://github.com/videolan/vlc/tree/master/modules/audio_output/apple) was consulted as a reference. This independent project is not endorsed by Apple, Spotify, VideoLAN or Existential Audio.
+The build runs prepare.py on temporary copies of the Swift sources. It adapts process selection, routing, buffering, renderer startup and sample processing for Direct and BlackHole. Changes to the integration are covered by the project [license](LICENSE).
+
+[BlackHole](https://github.com/ExistentialAudio/BlackHole) is a separate driver. VLC, Google Chrome, Firefox and Spotify are separate applications. None are bundled. The [VideoLAN audio output implementation](https://github.com/videolan/vlc/tree/master/modules/audio_output/apple) was consulted as a reference. SpacialBridge is an independent project.

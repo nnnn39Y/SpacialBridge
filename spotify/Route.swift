@@ -8,7 +8,7 @@ extension AudioHardwareClient {
         guard let bh = devices.first(where: { (try? readString($0, selector:kAudioObjectPropertyName)) == "BlackHole 2ch" }),
               try readUInt32(bh, selector:kAudioDevicePropertyTransportType) == kAudioDeviceTransportTypeVirtual,
               try readUInt32(system, selector:kAudioHardwarePropertyDefaultOutputDevice) != bh else {
-            throw RelayError.captureFailed("BlackHole 2ch または既定出力を確認してください")
+            throw RelayError.captureFailed(NSLocalizedString("Check BlackHole 2ch and the default output.", comment:""))
         }
         let apps = try readObjectIDs(system,address:propertyAddress(kAudioHardwarePropertyProcessObjectList),operation:"Bridge")
         let ready = apps.contains { id in
@@ -16,7 +16,7 @@ extension AudioHardwareClient {
                   (try? readUInt32(id,selector:kAudioProcessPropertyIsRunningInput)) == 1 else {return false}
             return (try? readObjectIDs(id,address:propertyAddress(kAudioProcessPropertyDevices,scope:kAudioObjectPropertyScopeInput),operation:"Input"))?.contains(bh) == true
         }
-        guard ready else { throw RelayError.captureFailed("SpacialBridgeの中継を開始してください") }
+        guard ready else { throw RelayError.captureFailed(NSLocalizedString("Start the BlackHole relay first.", comment:"")) }
         let uid = try readString(bh,selector:kAudioDevicePropertyDeviceUID)
         guard !uid.isEmpty else {throw RelayError.noOutputDevice}
         return uid

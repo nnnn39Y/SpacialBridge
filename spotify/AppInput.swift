@@ -18,7 +18,7 @@ import CoreAudio
     private(set) var connected = false
     private(set) var pending = false
     private(set) var hasSignal = false
-    private(set) var status = "未接続"
+    private(set) var status = NSLocalizedString("Not connected", comment:"")
     private(set) var details = ""
     private var checking = false
     private var token = 0
@@ -27,13 +27,13 @@ import CoreAudio
     private func startInput() {
         guard !pending && !connected else { return }
         if !chrome && !NSRunningApplication.runningApplications(withBundleIdentifier:"local.spacialaudio.spotifybridge").isEmpty {
-            status = "旧SpotifyBridgeを終了してください"
+            status = NSLocalizedString("Quit SpotifyBridge first.", comment:"")
             return
         }
         token += 1
         let id = token
         pending = true
-        status = "接続中…"
+        status = NSLocalizedString("Connecting…", comment:"")
         details = ""
         work.async { [self] in
             do {
@@ -48,7 +48,7 @@ import CoreAudio
                     guard self.token == id else {return}
                     self.pending = false
                     self.connected = true
-                    self.status = "接続済み  ·  入力待ち"
+                    self.status = NSLocalizedString("Connected  ·  Waiting", comment:"")
                 }
             } catch {
                 DispatchQueue.main.async { if self.token == id { self.finish(error) } }
@@ -76,16 +76,16 @@ import CoreAudio
                 }
                 self.changes = 0
                 self.hasSignal = m.peakLevel > 0.0001
-                self.status = self.hasSignal ? "●  信号あり" : "接続済み  ·  入力待ち"
-                self.details = String(format:"ピーク %.3f   •   バッファ %.0f ms   •   ドロップ %llu",m.peakLevel,m.bufferedMilliseconds,m.droppedFrameCount)
+                self.status = self.hasSignal ? NSLocalizedString("●  Signal", comment:"") : NSLocalizedString("Connected  ·  Waiting", comment:"")
+                self.details = String(format:NSLocalizedString("Peak %.3f   •   Buffer %.0f ms   •   Drops %llu", comment:""),m.peakLevel,m.bufferedMilliseconds,m.droppedFrameCount)
             }
         }
     }
     private func retry() {
-        guard retries < 4 else { status = "再接続を停止"; return }
+        guard retries < 4 else { status = NSLocalizedString("Retries stopped", comment:""); return }
         retries += 1
         pending = true
-        status = "Chromeを再検出中"
+        status = NSLocalizedString("Looking for Chrome…", comment:"")
         let id = token
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(retries * 2)) { [weak self] in
             guard let self, self.token == id else { return }
@@ -105,12 +105,12 @@ import CoreAudio
         if chrome { details = details.replacingOccurrences(of:"Spotify",with:"Chrome") }
         if let e = failure as? RelayError, case .spotifyNotRunning = e {
             if chrome {
-                details = "Chromeの音声プロセスを待っています"
-                status = "Chromeで再生してください"
+                details = NSLocalizedString("Waiting for Chrome audio", comment:"")
+                status = NSLocalizedString("Play audio in Chrome", comment:"")
                 if retries > 0 { retry() }
-            } else { status = "Spotifyを起動してください" }
+            } else { status = NSLocalizedString("Open Spotify", comment:"") }
         } else {
-            status = failure == nil ? "未接続" : "接続失敗  ·  詳細はカーソルを重ねて確認"
+            status = failure == nil ? NSLocalizedString("Not connected", comment:"") : NSLocalizedString("Failed. Hover for details.", comment:"")
         }
     }
     func disconnect() { finish(nil) }

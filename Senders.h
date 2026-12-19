@@ -7,9 +7,9 @@ static NSString *senderTitle(NSString *bundle,NSString *name) {
  NSString *key=bundle.lowercaseString;
  if([key isEqual:@"com.google.chrome"]||[key isEqual:@"com.google.chrome.helper"]||
     [key hasPrefix:@"com.google.chrome.helper."])return @"Google Chrome";
- if([bundle isEqual:@"local.spacialaudio.spotifybridge"])return @"Spotify（SpotifyBridge経由）";
+ if([bundle isEqual:@"local.spacialaudio.spotifybridge"])return NSLocalizedString(@"Spotify (via SpotifyBridge)", nil);
  if([bundle.lowercaseString isEqual:@"org.videolan.vlc"])return @"VLC";
- return name.length?name:(bundle.length?bundle:@"不明なアプリ");
+ return name.length?name:(bundle.length?bundle:NSLocalizedString(@"Unknown app", nil));
 }
 
 static NSArray<NSNumber *> *senderIDs(UInt32 object, UInt32 key, UInt32 scope) {
@@ -39,7 +39,7 @@ static NSString *senderList(BOOL spotify){
 
  UInt32 target=bh();
  NSArray *objects=senderIDs(kAudioObjectSystemObject,kAudioHardwarePropertyProcessObjectList,kAudioObjectPropertyScopeGlobal);
- if(!objects||!target)return @"取得できません";
+ if(!objects||!target)return NSLocalizedString(@"Unavailable", nil);
  NSMutableDictionary *groups=[NSMutableDictionary dictionary];
  for(NSNumber *object in objects){
   UInt32 pid=object.unsignedIntValue;
@@ -56,5 +56,5 @@ static NSString *senderList(BOOL spotify){
  }
  NSMutableSet *names=[NSMutableSet setWithArray:groups.allKeys];
  if(spotify)[names addObject:@"Spotify"];
- return names.count?[[names.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)] componentsJoinedByString:@"  ·  "]:@"なし";
+ return names.count?[[names.allObjects sortedArrayUsingSelector:@selector(localizedStandardCompare:)] componentsJoinedByString:@"  ·  "]:NSLocalizedString(@"None", nil);
 }
